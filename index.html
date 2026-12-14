@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KasCek Agent — Rekonsiliasi Kas Warung</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ===== TOPBAR ===== -->
+  <header class="topbar" role="banner">
+    <span class="topbar-logo" aria-hidden="true">🛒</span>
+    <div>
+      <div class="topbar-title">KasCek Agent</div>
+      <div class="topbar-sub">Alat Bantu Rekonsiliasi Kas Harian Warung &amp; Toko Kelontong</div>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- ===== DIAGRAM ALUR ===== -->
+    <section aria-labelledby="flow-heading">
+      <h2 class="section-title" id="flow-heading">📌 Alur Proses</h2>
+      <div class="flow-diagram" role="img" aria-label="Diagram alur: Input Catatan ke tiga tahap proses lalu Output Rekonsiliasi">
+        <div class="flow-box flow-input">📝 Input<br><small>Catatan + Modal</small></div>
+        <span class="flow-arrow" aria-hidden="true">→</span>
+        <div class="flow-box flow-stage">🔍 Tahap 1<br><small>Ekstraksi &amp; Sanitasi</small></div>
+        <span class="flow-arrow" aria-hidden="true">→</span>
+        <div class="flow-box flow-stage">⚠️ Tahap 2<br><small>Validasi &amp; Anomali</small></div>
+        <span class="flow-arrow" aria-hidden="true">→</span>
+        <div class="flow-box flow-stage">📊 Tahap 3<br><small>Sintesis</small></div>
+        <span class="flow-arrow" aria-hidden="true">→</span>
+        <div class="flow-box flow-output">✅ Output<br><small>Hasil Rekonsiliasi</small></div>
+      </div>
+    </section>
+
+    <!-- ===== FORM INPUT ===== -->
+    <section aria-labelledby="form-heading">
+      <h2 class="section-title" id="form-heading">✏️ Input Catatan Harian</h2>
+      <div class="card-panel" id="mainForm">
+        <!-- Baris modal awal & uang fisik -->
+        <div class="form-row">
+          <div>
+            <label for="modalAwal">Modal Awal (Rp)</label>
+            <input
+              type="number"
+              id="modalAwal"
+              name="modalAwal"
+              min="0"
+              placeholder="Contoh: 500000"
+              aria-describedby="hint-modal"
+            />
+            <p class="hint" id="hint-modal">Jumlah uang di laci sebelum warung buka.</p>
+          </div>
+          <div>
+            <label for="uangFisik">Uang Fisik Laci Saat Ini (Rp)</label>
+            <input
+              type="number"
+              id="uangFisik"
+              name="uangFisik"
+              min="0"
+              placeholder="Contoh: 870000"
+              aria-describedby="hint-fisik"
+            />
+            <p class="hint" id="hint-fisik">Hitung uang tunai di laci sekarang, lalu masukkan.</p>
+          </div>
+        </div>
+
+        <!-- Textarea catatan -->
+        <div>
+          <label for="catatan">Catatan Transaksi Harian</label>
+          <textarea
+            id="catatan"
+            name="catatan"
+            rows="10"
+            placeholder="Ketik atau tempel catatan transaksi, satu baris per transaksi.&#10;Contoh format:&#10;  tunai 50000 mie instan&#10;  qris 75000 sabun&#10;  bon 40000 Pak Budi belum bayar&#10;  kulakan 200000 stok minuman"
+            aria-describedby="hint-catatan"
+          ></textarea>
+          <p class="hint" id="hint-catatan">
+            Gunakan kata: <strong>tunai</strong>, <strong>qris</strong>, <strong>bon/hutang</strong>, <strong>kulakan/stok</strong>.
+            Satu transaksi per baris.
+          </p>
+        </div>
+
+        <!-- Tombol aksi -->
+        <div class="btn-row">
+          <button class="btn btn-primary" id="btnProses" type="button">
+            🚀 Proses Rekonsiliasi
+          </button>
+          <button class="btn btn-secondary" id="btnContoh1" type="button">
+            📋 Muat Contoh Uji 1 (Normal)
+          </button>
+          <button class="btn btn-secondary" id="btnContoh2" type="button">
+            🧪 Muat Contoh Uji 2 (Bon + Duplikat)
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== OUTPUT SECTION ===== -->
+    <section id="outputSection" style="display:none;" aria-live="polite" aria-labelledby="output-heading">
+      <h2 class="section-title" id="output-heading">⚙️ Status Proses</h2>
+      <div class="card-panel">
+
+        <!-- Stage status indicators -->
+        <div class="stages-panel" role="status" aria-label="Status tahap pemrosesan">
+          <div class="stage-row">
+            <span class="stage-name">🔍 Tahap 1 — Ekstraksi &amp; Sanitasi</span>
+            <span class="stage-status status-idle" id="status-stage1">Menunggu…</span>
+          </div>
+          <div class="stage-row">
+            <span class="stage-name">⚠️ Tahap 2 — Validasi &amp; Deteksi Anomali</span>
+            <span class="stage-status status-idle" id="status-stage2">Menunggu…</span>
+          </div>
+          <div class="stage-row">
+            <span class="stage-name">📊 Tahap 3 — Sintesis Rekonsiliasi</span>
+            <span class="stage-status status-idle" id="status-stage3">Menunggu…</span>
+          </div>
+        </div>
+
+        <!-- Error box -->
+        <div class="error-box" id="errorBox" role="alert" aria-live="assertive"></div>
+
+        <!-- Result content (populated by app.js) -->
+        <div class="result-box" id="resultBox" aria-live="polite"></div>
+
+      </div>
+    </section>
+
+    <!-- ===== ARSITEKTUR 5 LAYER PROMPT ===== -->
+    <section aria-labelledby="layer-heading">
+      <h2 class="section-title" id="layer-heading">🧠 Arsitektur Layer Prompt</h2>
+      <div class="card-panel">
+        <p style="font-size:.85rem;color:var(--muted);margin-bottom:.75rem;">
+          Klik salah satu layer untuk melihat definisi lengkap prompt-nya (sumber: <code>prompt-layers.js</code>).
+        </p>
+        <!-- Diisi oleh app.js → renderLayerPanel() -->
+        <div class="layer-panel" id="layerPanelBody"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===== FOOTER ===== -->
+  <footer class="footer">
+    <p>KasCek Agent · Alat bantu rekonsiliasi kas harian warung &amp; toko kelontong</p>
+    <p style="margin-top:.25rem;">Made with <strong>IBM Bob</strong></p>
+  </footer>
+
+  <!-- Scripts — urutan penting: prompt-layers dahulu, lalu app -->
+  <script src="prompt-layers.js"></script>
+  <script src="app.js"></script>
+
+</body>
+</html>
